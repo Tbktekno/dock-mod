@@ -1,0 +1,10 @@
+Package: laras-panel
+Version: 1.0.0
+Section: utils
+Priority: optional
+Architecture: amd64
+Depends: libc6 (>= 2.39), libgcc-s1, libglib2.0-bin, libx11-6, libxkbcommon0, libgl1, libegl1
+Recommends: cinnamon
+Maintainer: Laras <laras@localhost>
+Description: Editor panel untuk Linux Mint Cinnamon
+ Atur posisi applet, transparansi, warna, dan perilaku panel.

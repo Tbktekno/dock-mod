@@ -1,0 +1,13 @@
+<schemalist>
+<schema id="org.cinnamon" path="/org/cinnamon/">
+<key name="panels-enabled" type="as"><default>['1:0:bottom']</default></key>
+<key name="enabled-applets" type="as"><default>['panel1:left:0:menu@cinnamon.org:0','panel1:left:1:grouped-window-list@cinnamon.org:1','panel1:right:0:calendar@cinnamon.org:2']</default></key>
+<key name="panels-height" type="as"><default>['1:40']</default></key>
+<key name="panels-autohide" type="as"><default>[]</default></key>
+<key name="panels-show-delay" type="as"><default>[]</default></key>
+<key name="panels-hide-delay" type="as"><default>[]</default></key>
+</schema>
+<schema id="org.cinnamon.theme" path="/org/cinnamon/theme/">
+<key name="name" type="s"><default>'Mock'</default></key>
+</schema>
+</schemalist>

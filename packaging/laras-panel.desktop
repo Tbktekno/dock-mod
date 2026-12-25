@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Laras Panel
+Comment=Sesuaikan panel dan tema Cinnamon
+Exec=laras-panel
+Icon=preferences-desktop-theme
+Terminal=false
+Categories=Settings;DesktopSettings;
