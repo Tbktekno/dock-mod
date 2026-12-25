@@ -1,14 +1,16 @@
 use super::*;
 use std::{os::unix::fs::symlink, process::Command};
-const KEYS: [&str; 6] = [
+const KEYS: [&str; 8] = [
     "enabled-applets",
     "panels-height",
     "panels-autohide",
     "panels-show-delay",
     "panels-hide-delay",
     "name",
+    "panel-zone-icon-sizes",
+    "panel-zone-symbolic-icon-sizes",
 ];
-type State = [String; 6];
+type State = [String; 8];
 fn settings(key: &str, value: Option<&str>) -> Res<String> {
     let mut cmd = Command::new("gsettings");
     cmd.args([
@@ -200,6 +202,27 @@ fn style(t: &Theme) -> String {
  #panel .applet-label, #panel .applet-icon, #panel .applet-box {{ color: rgb({x},{y},{z}); }}
  #panel .applet-box:hover, #panel .grouped-window-list-item-box:hover {{ background-color: rgba({u},{v},{w},0.38); }}\n")
 }
+fn resize(raw: &str, id: u32, zone: &str, px: u8, default: u8) -> Res<String> {
+    if !matches!(zone, "left" | "center" | "right") {
+        return Err("Zona ikon tidak valid".into());
+    }
+    let json = raw
+        .strip_prefix(39 as char)
+        .and_then(|v| v.strip_suffix(39 as char))
+        .ok_or("Format ukuran ikon tidak dikenali")?;
+    let mut rows: Vec<serde_json::Value> = serde_json::from_str(json)?;
+    let i = rows
+        .iter()
+        .position(|r| r["panelId"] == id)
+        .unwrap_or_else(|| {
+            rows.push(
+                serde_json::json!({"panelId":id,"left":default,"center":default,"right":default}),
+            );
+            rows.len() - 1
+        });
+    rows[i][zone] = px.into();
+    Ok(format!("'{}'", serde_json::to_string(&rows)?))
+}
 pub fn apply(panel: &str, t: &Theme) -> Res<()> {
     if !panels()?.iter().any(|p| p == panel) {
         return Err("Panel berubah. Buka kembali Laras.".into());
@@ -228,19 +251,56 @@ pub fn apply(panel: &str, t: &Theme) -> Res<()> {
             new[i + 1] = serde_json::to_string(&v)?;
         }
     }
+    if t.icons || t.system {
+        if t.icons {
+            new[6] = resize(&old[6], id.parse()?, &t.zone, t.app_px.clamp(16, 56), 0)?;
+        }
+        if t.system {
+            new[7] = resize(&old[7], id.parse()?, "right", t.sys_px.clamp(10, 50), 28)?;
+        }
+        let mut heights = list(&old[1])?;
+        let prefix = format!("{id}:");
+        let height = if t.behavior {
+            t.height
+        } else {
+            heights
+                .iter()
+                .find_map(|v| v.strip_prefix(&prefix))
+                .unwrap_or("40")
+                .parse()?
+        };
+        if height < t.min_height() {
+            heights.retain(|v| !v.starts_with(&prefix));
+            heights.push(format!("{prefix}{}", t.min_height()));
+            new[1] = serde_json::to_string(&heights)?;
+        }
+    }
     if t.paint {
         new[5] = make_theme(&old[5], t)?;
     }
     let path = data_dir()?;
     if !path.join("awal.json").exists() {
         save("awal.json", &old)?
+    } else {
+        let mut initial: Vec<String> = serde_json::from_slice(&fs::read(path.join("awal.json"))?)?;
+        if initial.len() == 6 {
+            initial.extend_from_slice(&old[6..]);
+            save("awal.json", &initial)?;
+        }
     }
     save("terakhir.json", &old)?;
     commit(&old, &new)
 }
 pub fn restore(file: &str) -> Res<()> {
-    let state: State = serde_json::from_slice(&fs::read(data_dir()?.join(file))?)?;
-    commit(&read()?, &state)
+    let current = read()?;
+    let mut state: Vec<String> = serde_json::from_slice(&fs::read(data_dir()?.join(file))?)?;
+    if state.len() == 6 {
+        state.extend_from_slice(&current[6..]);
+    }
+    commit(
+        &current,
+        &state.try_into().map_err(|_| "Cadangan tidak valid")?,
+    )
 }
 #[test]
 fn layout() {
@@ -279,13 +339,22 @@ fn simulation() -> Res<()> {
     let start = read()?;
     assert_eq!(start[5], "'Mock'");
     let mut t = Theme::default();
+    save("awal.json", &start[..6].to_vec())?;
     t.behavior = true;
+    t.system = true;
+    t.sys_px = 34;
     t.opacity = 0;
     let panel = panels()?[0].clone();
     apply(&panel, &t)?;
     let first = read()?;
     assert!(first[0].contains("panel1:center:0:grouped"));
-    assert_eq!(first[1], "['1:44']");
+    assert_eq!(first[1], "['1:48']");
+    assert!(
+        first[6].contains("\"center\":40")
+            && first[6].contains("\"left\":22")
+            && first[6].contains("\"center\":32")
+    );
+    assert!(first[7].contains("\"right\":34"));
     let css = fs::read_to_string(
         root.join(".themes")
             .join(first[5].trim_matches(39 as char))
@@ -297,6 +366,26 @@ fn simulation() -> Res<()> {
     assert_ne!(read()?, first);
     restore("terakhir.json")?;
     assert_eq!(read()?, first);
+    restore("awal.json")?;
+    assert_eq!(read()?, start);
+    let only = Theme {
+        icons: true,
+        app_px: 56,
+        layout: false,
+        paint: false,
+        behavior: false,
+        system: false,
+        ..Default::default()
+    };
+    apply(&panel, &only)?;
+    let large = read()?;
+    for i in [0, 2, 3, 4, 5, 7] {
+        assert_eq!(large[i], start[i]);
+    }
+    assert_eq!(large[1], "['1:64']");
+    assert!(large[6].contains("\"center\":56"));
+    apply(&panel, &Theme { app_px: 24, ..only })?;
+    assert_eq!(read()?[1], large[1]);
     restore("awal.json")?;
     assert_eq!(read()?, start);
     fs::remove_dir_all(root)?;

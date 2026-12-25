@@ -5,7 +5,13 @@ use std::{collections::BTreeMap, fs, path::PathBuf};
 type Res<T> = Result<T, Box<dyn std::error::Error>>;
 type Library = BTreeMap<String, Theme>;
 #[derive(Clone, Serialize, Deserialize)]
+#[serde(default)]
 struct Theme {
+    #[serde(default)]
+    icons: bool,
+    app_px: u8,
+    system: bool,
+    sys_px: u8,
     bg: [u8; 3],
     fg: [u8; 3],
     accent: [u8; 3],
@@ -26,6 +32,10 @@ struct Theme {
 impl Default for Theme {
     fn default() -> Self {
         Self {
+            icons: true,
+            app_px: 40,
+            system: false,
+            sys_px: 28,
             bg: [15, 25, 39],
             fg: [240, 250, 255],
             accent: [88, 224, 181],
@@ -58,6 +68,21 @@ fn save(name: &str, obj: &impl Serialize) -> Res<()> {
     Ok(())
 }
 const MINT: Color32 = Color32::from_rgb(101, 230, 186);
+impl Theme {
+    fn min_height(&self) -> u8 {
+        let app = if self.icons {
+            self.app_px.clamp(16, 56)
+        } else {
+            0
+        };
+        let system = if self.system {
+            self.sys_px.clamp(10, 50)
+        } else {
+            0
+        };
+        app.max(system) + 8
+    }
+}
 fn preview(ui: &mut Ui, t: &Theme) {
     let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 144.), Sense::hover());
     let p = ui.painter_at(r);
@@ -75,7 +100,10 @@ fn preview(ui: &mut Ui, t: &Theme) {
             Stroke::NONE,
         ));
     }
-    let h = if t.behavior { t.height as f32 } else { 42. };
+    let size = if t.icons { t.app_px as f32 } else { 20. };
+    let step = size + 8.;
+    let sys = if t.system { t.sys_px as f32 } else { 18. };
+    let h = (if t.behavior { t.height } else { 42 }).max(t.min_height()) as f32;
     let bar = Rect::from_min_max(pt(0., 144. - h), r.max);
     let [a, b, c] = t.bg;
     let fg = Color32::from_rgb(t.fg[0], t.fg[1], t.fg[2]);
@@ -87,13 +115,27 @@ fn preview(ui: &mut Ui, t: &Theme) {
         Stroke::new(t.border as f32, ac),
     );
     let y = bar.center().y;
+    p.text(
+        pos2(r.right() - 68., y),
+        Align2::RIGHT_CENTER,
+        "◀ ▣",
+        FontId::proportional(sys),
+        fg,
+    );
     let x = match t.zone.as_str() {
-        "left" => r.left() + 100.,
-        "right" => r.right() - 190.,
+        "left" => r.left() + 48. + step * 2.,
+        "right" => r.right() - 80. - 2. * sys - step * 2.,
         _ => r.center().x,
     };
     p.text(
-        pos2(if t.menu { x - 77. } else { r.left() + 24. }, y),
+        pos2(
+            if t.menu {
+                x - 2. * step - 14.
+            } else {
+                r.left() + 24.
+            },
+            y,
+        ),
         Align2::CENTER_CENTER,
         "☰",
         FontId::proportional(19.),
@@ -108,29 +150,32 @@ fn preview(ui: &mut Ui, t: &Theme) {
     .iter()
     .enumerate()
     {
-        let o = pos2(x - 45. + 30. * i as f32, y);
+        let o = pos2(x + step * (i as f32 - 1.5), y);
         let color = Color32::from_rgb(col[0], col[1], col[2]);
         if i == 0 {
-            p.circle_filled(o, 10., color);
-            p.circle_stroke(o, 5., Stroke::new(2., Color32::WHITE));
+            p.circle_filled(o, size / 2., color);
+            p.circle_stroke(o, size / 4., Stroke::new(2., Color32::WHITE));
         } else {
-            p.rect_filled(Rect::from_center_size(o, vec2(20., 18.)), 4., color);
+            p.rect_filled(Rect::from_center_size(o, vec2(size, size * 0.9)), 4., color);
             p.text(
                 o,
                 Align2::CENTER_CENTER,
                 ["", "▬", ">_", "♪"][i],
-                FontId::proportional(11.),
+                FontId::proportional(size * 0.55),
                 Color32::BLACK,
             );
         }
         if i == 2 {
-            p.line_segment([o + vec2(-6., 12.), o + vec2(6., 12.)], Stroke::new(2., ac));
+            p.line_segment(
+                [o + vec2(-6., size / 2. + 2.), o + vec2(6., size / 2. + 2.)],
+                Stroke::new(2., ac),
+            );
         }
     }
     p.text(
         pos2(r.right() - 16., y),
         Align2::RIGHT_CENTER,
-        "●   ◀   ▣     10:24",
+        "10:24",
         FontId::proportional(14.),
         fg,
     );
@@ -223,6 +268,44 @@ impl App {
                 });
             }
             1 => {
+                ui.checkbox(&mut t.icons, "Ubah ukuran ikon aplikasi berwarna");
+                ui.add_enabled_ui(t.icons, |ui| {
+                    ui.horizontal(|ui| {
+                        ui.label("Zona aplikasi");
+                        for (v, l) in [("left", "Kiri"), ("center", "Tengah"), ("right", "Kanan")] {
+                            ui.selectable_value(&mut t.zone, v.into(), l);
+                        }
+                    });
+                    ui.add(
+                        Slider::new(&mut t.app_px, 16..=56)
+                            .suffix(" px")
+                            .text("Ikon aplikasi"),
+                    );
+                    ui.horizontal(|ui| {
+                        for v in [24, 32, 40, 48, 56] {
+                            ui.selectable_value(&mut t.app_px, v, format!("{v} px"));
+                        }
+                    });
+                });
+                ui.checkbox(
+                    &mut t.system,
+                    "Ubah ikon simbolis di kanan (suara, jaringan, daya)",
+                );
+                ui.add_enabled(
+                    t.system,
+                    Slider::new(&mut t.sys_px, 10..=50)
+                        .suffix(" px")
+                        .text("Ikon sistem"),
+                );
+                if t.icons || t.system {
+                    ui.label(format!(
+                        "Panel akan dinaikkan hingga minimal {} px jika perlu.",
+                        t.min_height()
+                    ));
+                    ui.weak("Pilih zona tempat ikon berada. Semua ikon sejenis di zona itu ikut berubah. Untuk memindahkan aplikasi, gunakan Tata letak.");
+                }
+            }
+            2 => {
                 ui.checkbox(&mut t.paint, "Terapkan gaya pada semua panel Cinnamon");
                 ui.horizontal(|ui| {
                     ui.label("Preset   ");
@@ -270,7 +353,7 @@ impl App {
                 );
                 ui.weak("Opasitas 0% membuat latar transparan. Aksen juga muncul saat kursor di atas applet.");
             }
-            2 => {
+            3 => {
                 ui.heading("Tema saya");
                 ui.weak("Simpan warna, tata letak, dan perilaku panel dalam satu tema.");
                 ui.horizontal(|ui| {
@@ -319,7 +402,7 @@ impl App {
             }
             _ => {
                 ui.heading("Pemulihan panel");
-                ui.label("Pemulihan mengganti susunan applet, tinggi, pengaturan sembunyi, dan tema Cinnamon di semua panel dengan isi cadangan. Perubahan manual setelah pencadangan juga akan diganti.");
+                ui.label("Pemulihan mengganti susunan applet, ukuran ikon, tinggi, pengaturan sembunyi, dan tema Cinnamon di semua panel dengan isi cadangan. Perubahan manual setelah pencadangan juga akan diganti.");
                 for (f, l) in [
                     ("terakhir.json", "Batalkan penerapan terakhir"),
                     ("awal.json", "Kembali ke konfigurasi awal"),
@@ -392,9 +475,15 @@ impl App {
                     "Simulasi tampilan  •  Ikon dan posisi sebenarnya mengikuti applet Cinnamon.",
                 );
                 ui.horizontal(|ui| {
-                    for (i, l) in ["Tata letak", "Desain tema", "Tema saya", "Pulihkan"]
-                        .iter()
-                        .enumerate()
+                    for (i, l) in [
+                        "Tata letak",
+                        "Ukuran ikon",
+                        "Desain tema",
+                        "Tema saya",
+                        "Pulihkan",
+                    ]
+                    .iter()
+                    .enumerate()
                     {
                         if ui.selectable_value(&mut self.tab, i, *l).clicked() {
                             self.confirm = None;
@@ -417,16 +506,35 @@ impl App {
                     if ui
                         .add_enabled(
                             !self.panel.is_empty()
-                                && self.tab != 3
-                                && (self.t.layout || self.t.paint || self.t.behavior),
-                            Button::new(RichText::new("Terapkan").color(Color32::BLACK).strong())
-                                .fill(MINT)
-                                .min_size(vec2(124., 40.)),
+                                && self.tab != 4
+                                && (self.t.icons
+                                    || self.t.system
+                                    || (self.tab != 1
+                                        && (self.t.layout || self.t.paint || self.t.behavior))),
+                            Button::new(
+                                RichText::new(if self.tab == 1 {
+                                    "Terapkan ikon saja"
+                                } else {
+                                    "Terapkan"
+                                })
+                                .color(Color32::BLACK)
+                                .strong(),
+                            )
+                            .fill(MINT)
+                            .min_size(vec2(124., 40.)),
                         )
                         .clicked()
                     {
                         self.msg = result(
-                            mint::apply(&self.panel, &self.t),
+                            {
+                                let mut opts = self.t.clone();
+                                if self.tab == 1 {
+                                    opts.layout = false;
+                                    opts.paint = false;
+                                    opts.behavior = false;
+                                }
+                                mint::apply(&self.panel, &opts)
+                            },
                             "Pengaturan diterapkan. Cadangan tersedia di Pulihkan.",
                         );
                     }
@@ -469,7 +577,7 @@ fn main() -> eframe::Result<()> {
 fn smoke_gui() {
     let mut app = App::new();
     let ctx = Context::default();
-    for tab in 0..4 {
+    for tab in 0..5 {
         app.tab = tab;
         for size in [vec2(800., 740.), vec2(652., 560.)] {
             let output = ctx.run(
@@ -484,4 +592,14 @@ fn smoke_gui() {
                 .is_empty());
         }
     }
+}
+#[test]
+fn legacy_theme_keeps_existing_icons() {
+    let mut saved = serde_json::to_value(Theme::default()).unwrap();
+    for key in ["icons", "system", "app_px", "sys_px"] {
+        saved.as_object_mut().unwrap().remove(key);
+    }
+    let t: Theme = serde_json::from_value(saved).unwrap();
+    assert!(!t.icons && !t.system);
+    assert_eq!(t.app_px, 40);
 }

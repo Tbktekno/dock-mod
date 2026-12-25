@@ -1,10 +1,19 @@
-# Laras Panel 1.0
+# Laras Panel 1.1
 
-**[Unduh Laras Panel 1.0.0 (.deb) untuk Linux Mint 22.x Cinnamon 64-bit](https://github.com/Tbktekno/dock-mod/raw/refs/heads/main/dist/laras-panel_1.0.0_amd64.deb)**
+**[Unduh Laras Panel 1.1.0 (.deb) untuk Linux Mint 22.x Cinnamon 64-bit](https://github.com/Tbktekno/dock-mod/raw/refs/heads/main/dist/laras-panel_1.1.0_amd64.deb)**
 
-SHA-256 `17d48610f05e1b65d9bd1f1dbf994e2e92d8966214da7c74082e91b09183d65e`
+SHA-256 `624c30e4801c4e3be1ace7efe2eb34fa5c8d1761012981804c3b311890212f73`
 
 Untuk Linux Mint 22.x Cinnamon amd64. Klik dua kali berkas .deb, pasang, lalu buka Laras Panel dari menu. Jalankan aplikasi sebagai pengguna biasa. Paket memakai OpenGL dan GSettings. Kode aplikasi ditulis dalam Rust dengan egui dan eframe.
+
+## Memperbesar ikon
+
+Pasang versi 1.1.0 di atas versi lama, lalu buka kembali Laras Panel. Pilih panel dan buka **Ukuran ikon**. Pilih zona tempat aplikasi berada, biasanya **Tengah**. Coba **48 px**, lalu klik **Terapkan ikon saja**. Tombol ini mempertahankan tema, posisi applet, dan perilaku sembunyi panel.
+
+- Ikon aplikasi berwarna dapat diatur dari 16 hingga 56 px. Nilai awal pada tema baru adalah 40 px. Tema lama mempertahankan pengaturan desktop sampai opsi ukuran dicentang.
+- Untuk ikon simbolis di kanan, aktifkan opsi kedua dan pilih 10 hingga 50 px. Ukuran teks jam tetap sama.
+- Laras menyediakan ruang 8 px di luar ukuran ikon terbesar yang dipilih. Ikon 48 px memerlukan tinggi panel minimal 56 px. Mengecilkan ikon saja tidak memendekkan panel. Atur tinggi di **Tata letak** bila diperlukan.
+- Cinnamon mengatur ukuran per jenis ikon dan zona. Applet dengan ukuran khusus dapat mengabaikannya. Mengubah zona di tab ini juga memperbarui pilihan posisi di **Tata letak**. Tombol **Terapkan** di tab lain menjalankan semua pengaturan aktif.
 
 ## Mulai
 
@@ -13,7 +22,7 @@ Untuk Linux Mint 22.x Cinnamon amd64. Klik dua kali berkas .deb, pasang, lalu bu
 3. Aktifkan pengaturan perilaku hanya bila ingin mengganti tinggi dan pengaturan sembunyi dengan nilai di editor.
 4. Pada Desain tema, pilih Bening untuk latar transparan atau ubah opasitas, warna, garis dan sudut. Tema berlaku untuk semua panel. Applet yang menentukan gayanya sendiri bisa terlihat berbeda. Pratinjau adalah ilustrasi, bukan pembacaan desktop.
 5. Di Tema saya, ketik nama dan simpan. Muat untuk mengedit kembali. Perbarui mengganti tema bernama sama. Klik Terapkan untuk mengubah desktop. Semua bagian yang dicentang diterapkan bersama. Menonaktifkan opsi mempertahankan setelan yang sedang aktif.
-6. Gunakan Pulihkan untuk membatalkan perubahan terakhir atau kembali ke kondisi sebelum pemakaian pertama. Pemulihan mengganti keenam pengaturan yang dicadangkan, termasuk perubahan manual berikutnya di panel lain.
+6. Gunakan Pulihkan untuk membatalkan perubahan terakhir atau kembali ke kondisi sebelum pemakaian pertama. Pemulihan mengganti pengaturan yang dicadangkan, termasuk perubahan manual berikutnya di panel lain.
 
 ## Berkas
 
@@ -21,7 +30,7 @@ Koleksi dan cadangan ada di ~/.config/laras-panel/. Setiap penerapan desain memb
 
 ## Build dari sumber
 
-Gunakan Rust stable terbaru dengan Cargo, GCC, dan libglib2.0-bin. Dari direktori Laras jalankan
+Gunakan Rust stable terbaru dengan Cargo, GCC, dan libglib2.0-bin. Dari direktori utama repositori jalankan
 
     cargo test --locked --release
     cargo build --locked --release
