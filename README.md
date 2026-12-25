@@ -1,5 +1,9 @@
 # Laras Panel 1.0
 
+**[Unduh Laras Panel 1.0.0 (.deb) untuk Linux Mint 22.x Cinnamon 64-bit](https://github.com/Tbktekno/dock-mod/raw/refs/heads/main/dist/laras-panel_1.0.0_amd64.deb)**
+
+SHA-256 `17d48610f05e1b65d9bd1f1dbf994e2e92d8966214da7c74082e91b09183d65e`
+
 Untuk Linux Mint 22.x Cinnamon amd64. Klik dua kali berkas .deb, pasang, lalu buka Laras Panel dari menu. Jalankan aplikasi sebagai pengguna biasa. Paket memakai OpenGL dan GSettings. Kode aplikasi ditulis dalam Rust dengan egui dan eframe.
 
 ## Mulai
