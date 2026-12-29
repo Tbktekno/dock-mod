@@ -1,19 +1,29 @@
-# Laras Panel 1.1
+# Laras Panel 1.2
 
-**[Unduh Laras Panel 1.1.0 (.deb) untuk Linux Mint 22.x Cinnamon 64-bit](https://github.com/Tbktekno/dock-mod/raw/refs/heads/main/dist/laras-panel_1.1.0_amd64.deb)**
+**[Unduh Laras Panel 1.2.0 (.deb) untuk Linux Mint 22.x Cinnamon 64-bit](https://github.com/Tbktekno/dock-mod/raw/refs/heads/main/dist/laras-panel_1.2.0_amd64.deb)**
 
-SHA-256 `624c30e4801c4e3be1ace7efe2eb34fa5c8d1761012981804c3b311890212f73`
+SHA-256 `fa3dbb27a3f8294c790a7b6499391f2b4d1fddc8af2020b6e7161159f5f841a7`
 
 Untuk Linux Mint 22.x Cinnamon amd64. Klik dua kali berkas .deb, pasang, lalu buka Laras Panel dari menu. Jalankan aplikasi sebagai pengguna biasa. Paket memakai OpenGL dan GSettings. Kode aplikasi ditulis dalam Rust dengan egui dan eframe.
 
+## Efek kaca pada taskbar
+
+Buka **Desain tema**, pilih **Kristal**, **Es**, atau **Aurora**, lalu klik **Terapkan tema saja**. Gaya ini berlaku pada semua panel Cinnamon tanpa mengubah ukuran ikon, posisi applet, atau tinggi panel. Pilih **Kaca** untuk memakai warna sendiri atau **Datar** untuk mematikan gradasi dan blur.
+
+- **Opasitas latar** (0–100%) mengatur transparansi warna panel. Ikon dan jam tetap jelas. Mulai dari 48% untuk Kristal.
+- **Blur latar** (0–16 px) mengaburkan latar di belakang panel bila didukung Cinnamon dan perangkat grafis. Coba 8 px atau turunkan ke 0 jika desktop terasa lambat. Pratinjau hanya menyimulasikan warna, gradasi, dan garis tepi.
+- **Kilau bagian atas** (0–100%) mencerahkan sisi atas kaca. Sesuaikan warna aksen, tebal garis, dan lengkung sudut. Gunakan **Bening** bila ingin menghapus warna latar, blur, dan garis sekaligus.
+
+Simpan hasilnya lewat **Tema saya**. Tema lama tetap memakai gaya datar sampai mode Kaca dipilih.
+
 ## Memperbesar ikon
 
-Pasang versi 1.1.0 di atas versi lama, lalu buka kembali Laras Panel. Pilih panel dan buka **Ukuran ikon**. Pilih zona tempat aplikasi berada, biasanya **Tengah**. Coba **48 px**, lalu klik **Terapkan ikon saja**. Tombol ini mempertahankan tema, posisi applet, dan perilaku sembunyi panel.
+Pasang versi 1.2.0 di atas versi lama, lalu buka kembali Laras Panel. Pilih panel dan buka **Ukuran ikon**. Pilih zona tempat aplikasi berada, biasanya **Tengah**. Coba **48 px**, lalu klik **Terapkan ikon saja**. Tombol ini mempertahankan tema, posisi applet, dan perilaku sembunyi panel.
 
 - Ikon aplikasi berwarna dapat diatur dari 16 hingga 56 px. Nilai awal pada tema baru adalah 40 px. Tema lama mempertahankan pengaturan desktop sampai opsi ukuran dicentang.
 - Untuk ikon simbolis di kanan, aktifkan opsi kedua dan pilih 10 hingga 50 px. Ukuran teks jam tetap sama.
 - Laras menyediakan ruang 8 px di luar ukuran ikon terbesar yang dipilih. Ikon 48 px memerlukan tinggi panel minimal 56 px. Mengecilkan ikon saja tidak memendekkan panel. Atur tinggi di **Tata letak** bila diperlukan.
-- Cinnamon mengatur ukuran per jenis ikon dan zona. Applet dengan ukuran khusus dapat mengabaikannya. Mengubah zona di tab ini juga memperbarui pilihan posisi di **Tata letak**. Tombol **Terapkan** di tab lain menjalankan semua pengaturan aktif.
+- Cinnamon mengatur ukuran per jenis ikon dan zona. Applet dengan ukuran khusus dapat mengabaikannya. Mengubah zona di tab ini juga memperbarui pilihan posisi di **Tata letak**. Tombol **Terapkan** di Tata letak dan Tema saya menjalankan semua pengaturan aktif.
 
 ## Mulai
 

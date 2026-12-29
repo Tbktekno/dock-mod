@@ -194,10 +194,29 @@ fn style(t: &Theme) -> String {
     let [u, v, w] = t.accent;
     let radius = t.radius;
     let border = t.border;
+    let (surface, edge) = if t.glass {
+        let [red, green, blue] = t.highlight();
+        let blur = t.blur.min(16);
+        (
+            format!(
+                "background-gradient-direction: vertical;
+ background-gradient-start: rgba({red},{green},{blue},{a:.2});
+ background-gradient-end: rgba({r},{g},{b},{a:.2});
+ background-blur: {blur}px;"
+            ),
+            format!("rgba({u},{v},{w},0.50)"),
+        )
+    } else {
+        (
+            "background-gradient-direction: none; background-blur: 0px;".to_string(),
+            format!("rgb({u},{v},{w})"),
+        )
+    };
     format!("\n#panel, #panel.panel-bottom, #panel.panel-top {{
- background-image: none; background-gradient-direction: none;
+ background-image: none;
  background-color: rgba({r},{g},{b},{a:.2}); color: rgb({x},{y},{z});
- border: {border}px solid rgb({u},{v},{w}); border-radius: {radius}px; box-shadow: none;
+ {surface}
+ border: {border}px solid {edge}; border-radius: {radius}px; box-shadow: none;
  }}
  #panel .applet-label, #panel .applet-icon, #panel .applet-box {{ color: rgb({x},{y},{z}); }}
  #panel .applet-box:hover, #panel .grouped-window-list-item-box:hover {{ background-color: rgba({u},{v},{w},0.38); }}\n")
@@ -388,6 +407,51 @@ fn simulation() -> Res<()> {
     assert_eq!(read()?[1], large[1]);
     restore("awal.json")?;
     assert_eq!(read()?, start);
+    let glass = Theme {
+        glass: true,
+        paint: true,
+        layout: false,
+        icons: false,
+        opacity: 48,
+        ..Default::default()
+    };
+    apply(&panel, &glass)?;
+    let updated = read()?;
+    for i in [0, 1, 2, 3, 4, 6, 7] {
+        assert_eq!(updated[i], start[i]);
+    }
+    let file = root
+        .join(".themes")
+        .join(updated[5].trim_matches(39 as char))
+        .join("cinnamon/cinnamon.css");
+    assert!(fs::read_to_string(file)?.contains("background-blur: 8px"));
+    restore("terakhir.json")?;
+    assert_eq!(read()?, start);
     fs::remove_dir_all(root)?;
     Ok(())
+}
+
+#[test]
+fn glass_opacity() {
+    for opacity in [0, 48, 100] {
+        let t = Theme {
+            glass: true,
+            opacity,
+            blur: 12,
+            shine: 40,
+            ..Default::default()
+        };
+        let css = style(&t);
+        assert!(css.contains("background-gradient-direction: vertical"));
+        assert!(css.contains("background-blur: 12px"));
+        assert_eq!(
+            css.matches(&format!(",{:.2})", opacity as f32 / 100.))
+                .count(),
+            3
+        );
+        assert_ne!(t.highlight(), t.bg);
+        let copy: Theme = serde_json::from_str(&serde_json::to_string(&t).unwrap()).unwrap();
+        assert_eq!(style(&copy), css);
+    }
+    assert!(style(&Theme::default()).contains("background-blur: 0px"));
 }

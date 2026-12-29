@@ -7,6 +7,9 @@ type Library = BTreeMap<String, Theme>;
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(default)]
 struct Theme {
+    glass: bool,
+    blur: u8,
+    shine: u8,
     #[serde(default)]
     icons: bool,
     app_px: u8,
@@ -32,6 +35,9 @@ struct Theme {
 impl Default for Theme {
     fn default() -> Self {
         Self {
+            glass: false,
+            blur: 8,
+            shine: 30,
             icons: true,
             app_px: 40,
             system: false,
@@ -69,6 +75,14 @@ fn save(name: &str, obj: &impl Serialize) -> Res<()> {
 }
 const MINT: Color32 = Color32::from_rgb(101, 230, 186);
 impl Theme {
+    fn highlight(&self) -> [u8; 3] {
+        let amount = if self.glass {
+            self.shine.min(100) as u16
+        } else {
+            0
+        };
+        self.bg.map(|c| c + ((255 - c as u16) * amount / 100) as u8)
+    }
     fn min_height(&self) -> u8 {
         let app = if self.icons {
             self.app_px.clamp(16, 56)
@@ -108,12 +122,37 @@ fn preview(ui: &mut Ui, t: &Theme) {
     let [a, b, c] = t.bg;
     let fg = Color32::from_rgb(t.fg[0], t.fg[1], t.fg[2]);
     let ac = Color32::from_rgb(t.accent[0], t.accent[1], t.accent[2]);
-    p.rect(
-        bar,
-        t.radius as f32,
-        Color32::from_rgba_unmultiplied(a, b, c, (t.opacity as u16 * 255 / 100) as u8),
-        Stroke::new(t.border as f32, ac),
-    );
+    let alpha = (t.opacity.min(100) as u16 * 255 / 100) as u8;
+    let base = Color32::from_rgba_unmultiplied(a, b, c, alpha);
+    let radius = t.radius as f32;
+    if t.glass {
+        let [red, green, blue] = t.highlight();
+        let top = Color32::from_rgba_unmultiplied(red, green, blue, alpha);
+        let mut mesh = Mesh::default();
+        // Horizontal slices follow the rounded outline of the panel.
+        let rad = radius.min(h / 2.);
+        for i in 0..=h as u32 {
+            let dy = i as f32;
+            let d = (rad - dy.min(h - dy)).max(0.);
+            let inset = rad - (rad * rad - d * d).max(0.).sqrt();
+            let col = top.lerp_to_gamma(base, dy / h);
+            mesh.colored_vertex(pos2(bar.left() + inset, bar.top() + dy), col);
+            mesh.colored_vertex(pos2(bar.right() - inset, bar.top() + dy), col);
+            if i > 0 {
+                let n = 2 * i;
+                mesh.add_triangle(n - 2, n - 1, n);
+                mesh.add_triangle(n, n - 1, n + 1);
+            }
+        }
+        p.add(Shape::mesh(mesh));
+        p.rect_stroke(
+            bar,
+            radius,
+            Stroke::new(t.border as f32, ac.gamma_multiply(0.5)),
+        );
+    } else {
+        p.rect(bar, radius, base, Stroke::new(t.border as f32, ac));
+    }
     let y = bar.center().y;
     p.text(
         pos2(r.right() - 68., y),
@@ -307,21 +346,47 @@ impl App {
             }
             2 => {
                 ui.checkbox(&mut t.paint, "Terapkan gaya pada semua panel Cinnamon");
-                ui.horizontal(|ui| {
-                    ui.label("Preset   ");
+                ui.horizontal_wrapped(|ui| {
+                    ui.selectable_value(&mut t.glass, false, "Datar");
+                    ui.selectable_value(&mut t.glass, true, "Kaca");
+                    ui.separator();
+                    ui.label("Preset");
                     for (n, bg, fg, ac, op) in [
+                        (
+                            "Kristal",
+                            [12, 32, 52],
+                            [245, 254, 255],
+                            [201, 244, 255],
+                            48,
+                        ),
+                        ("Es", [184, 216, 232], [9, 24, 39], [255; 3], 74),
+                        ("Aurora", [36, 26, 76], [255; 3], [184, 162, 255], 60),
                         ("Embun", [15, 25, 39], [240, 250, 255], [88, 224, 181], 72),
                         ("Awan", [245, 248, 255], [22, 32, 47], [67, 112, 216], 90),
                         ("Senja", [48, 28, 55], [255, 238, 220], [255, 149, 102], 85),
                         ("Bening", [0, 0, 0], [255; 3], [120, 211, 255], 0),
                     ] {
-                        if ui.button(n).clicked() {
+                        let swatch = Color32::from_rgb(bg[0], bg[1], bg[2]);
+                        let ink = Color32::from_rgb(fg[0], fg[1], fg[2]);
+                        if ui
+                            .add(
+                                Button::new(RichText::new(n).color(ink))
+                                    .fill(swatch)
+                                    .stroke(Stroke::new(1., Color32::from_rgb(ac[0], ac[1], ac[2])))
+                                    .rounding(8.),
+                            )
+                            .clicked()
+                        {
                             t.bg = bg;
                             t.fg = fg;
                             t.accent = ac;
                             t.opacity = op;
-                            t.border = 0;
-                            t.radius = 10;
+                            t.glass = matches!(n, "Kristal" | "Es" | "Aurora");
+                            t.border = if t.glass { 1 } else { 0 };
+                            t.radius = if t.glass { 16 } else { 10 };
+                            t.blur = if n == "Aurora" { 12 } else { 8 };
+                            t.shine = if n == "Es" { 48 } else { 30 };
+                            t.paint = true;
                         }
                     }
                 });
@@ -341,6 +406,19 @@ impl App {
                         .suffix(" %")
                         .text("Opasitas latar"),
                 );
+                if t.glass {
+                    ui.add(
+                        Slider::new(&mut t.blur, 0..=16)
+                            .suffix(" px")
+                            .text("Blur latar"),
+                    );
+                    ui.add(
+                        Slider::new(&mut t.shine, 0..=100)
+                            .suffix(" %")
+                            .text("Kilau bagian atas"),
+                    );
+                    ui.weak("Pratinjau menampilkan warna dan kilau. Blur terlihat setelah diterapkan di Cinnamon yang mendukungnya.");
+                }
                 ui.add(
                     Slider::new(&mut t.radius, 0..=32)
                         .suffix(" px")
@@ -351,7 +429,7 @@ impl App {
                         .suffix(" px")
                         .text("Tebal garis aksen"),
                 );
-                ui.weak("Opasitas 0% membuat latar transparan. Aksen juga muncul saat kursor di atas applet.");
+                ui.weak("Untuk latar sepenuhnya bening, pilih preset Bening.");
             }
             3 => {
                 ui.heading("Tema saya");
@@ -507,13 +585,22 @@ impl App {
                         .add_enabled(
                             !self.panel.is_empty()
                                 && self.tab != 4
-                                && (self.t.icons
-                                    || self.t.system
-                                    || (self.tab != 1
-                                        && (self.t.layout || self.t.paint || self.t.behavior))),
+                                && match self.tab {
+                                    1 => self.t.icons || self.t.system,
+                                    2 => self.t.paint,
+                                    _ => {
+                                        self.t.icons
+                                            || self.t.system
+                                            || self.t.layout
+                                            || self.t.paint
+                                            || self.t.behavior
+                                    }
+                                },
                             Button::new(
                                 RichText::new(if self.tab == 1 {
                                     "Terapkan ikon saja"
+                                } else if self.tab == 2 {
+                                    "Terapkan tema saja"
                                 } else {
                                     "Terapkan"
                                 })
@@ -532,6 +619,12 @@ impl App {
                                     opts.layout = false;
                                     opts.paint = false;
                                     opts.behavior = false;
+                                }
+                                if self.tab == 2 {
+                                    opts.layout = false;
+                                    opts.behavior = false;
+                                    opts.icons = false;
+                                    opts.system = false;
                                 }
                                 mint::apply(&self.panel, &opts)
                             },
@@ -579,6 +672,7 @@ fn smoke_gui() {
     let ctx = Context::default();
     for tab in 0..5 {
         app.tab = tab;
+        app.t.glass = tab == 2;
         for size in [vec2(800., 740.), vec2(652., 560.)] {
             let output = ctx.run(
                 RawInput {
